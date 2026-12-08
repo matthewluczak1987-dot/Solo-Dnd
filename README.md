@@ -10,6 +10,7 @@ PDFs you own.
 ```bash
 uv run tools/candlekeep.py list                          # what books do I have?
 uv run tools/candlekeep.py pages phandelver -p "21-23"   # what's in this encounter?
+uv run tools/worldgen.py init ashfall --seed 1234        # or: generate a sandbox world
 claude                                              # play
 ```
 
