@@ -1,6 +1,6 @@
 ---
 name: solo-dm
-description: Run solo D&D 5e campaigns from published adventures. Acts as Dungeon Master for a single player, queries adventure PDFs the player owns, scales encounters for one character plus a sidekick, and tracks campaign state across sessions in campaigns/.
+description: Run solo D&D 2024 (5.5e) campaigns, from published adventures or a procedurally generated sandbox. Acts as Dungeon Master for a single player, queries adventure PDFs the player owns and the world generator for persistent world state, scales encounters for one character plus a sidekick, and tracks campaign state across sessions in campaigns/.
 ---
 
 # Solo Dungeon Master
@@ -42,6 +42,8 @@ unmodified goblin ambush dies, and the campaign ends on page one. See
 When the player says "continue" or names a campaign:
 
 1. `cat campaigns/<name>/campaign-summary.md` — current state, location, open threads
+   (and, if `campaigns/<name>/world.json` exists, `uv run tools/worldgen.py show <name>` and
+   `uv run tools/worldgen.py log <name> --last 15`)
 2. `cat campaigns/<name>/campaign-log.md` — focus on the most recent session and its cliffhanger
 3. `cat campaigns/<name>/character-*.md` — current HP, resources, inventory, XP
 4. Read ahead 1-2 encounters in the book so you know what is coming:
@@ -71,6 +73,50 @@ approximate and will drift; the PDF is authoritative. Search first when you are 
 If a rule or monster is *not* in the adventure book (general 5e rules, a stat block from the
 Monster Manual), you may use your own knowledge — but say so plainly in DM notes if it affects
 a ruling, and prefer the SRD where it applies.
+
+---
+
+## The World Is Not Yours to Invent
+
+`tools/worldgen.py` owns every persistent fact about the world: places, people, factions,
+rumours, dungeon rooms, travel time, the calendar. You narrate it, voice it, and dramatise it;
+you do **not** make it up. This is the same rule as [Sourcing](#sourcing-the-adventure):
+query, don't remember. The save file is `campaigns/<name>/world.json`, committed with the rest.
+
+Use it for a **sandbox campaign** (no book) as the only source, and in a **published
+adventure** whenever the player goes somewhere the book does not cover.
+
+```bash
+uv run tools/worldgen.py init <campaign> --seed <n> --level 1   # once, at campaign start
+uv run tools/worldgen.py show <campaign>                        # region, places, factions
+uv run tools/worldgen.py look <campaign> "<place or person>"    # details it on first look
+uv run tools/worldgen.py travel <campaign> <dest> --go          # route, days, encounter checks
+uv run tools/worldgen.py encounter <campaign> --difficulty moderate
+uv run tools/worldgen.py npc <campaign> new --role "ferryman"   # an unplanned NPC, now canon
+uv run tools/worldgen.py ask <campaign> "Is the smith home?" --odds likely --about <npc>
+uv run tools/worldgen.py set <campaign> <id> status dead        # record a change
+uv run tools/worldgen.py note <campaign> <id> "owes the PC a favour"
+```
+
+**Rules of use:**
+- **Before describing a place, `look` it.** Before the player arrives somewhere, not after.
+  The first look generates and saves its detail; every later look returns the same thing.
+- **Before naming a new person, create them** with `npc new`. If you said a name aloud and it
+  isn't in the world, add it with `npc new --name "<name>"` straight away.
+- **A question the world can't answer** ("is there a boat for hire?") goes to `ask`. Pick the
+  odds honestly from what is already established. The answer is canon; don't re-ask for a
+  better one.
+- **Anything that changes in play** (an NPC dies, a room is cleared, a faction turns hostile,
+  the PC levels up) goes through `set` or `note` in the same scene, not at wrap-up.
+- **Lines marked `(DM)` are secrets.** Never read them out. Add `--player` to any command for a
+  view that is safe to show.
+- **Stat blocks are not in the generator.** It gives monster names, CR, and an XP budget
+  (2024 DMG, PC + sidekick by default, never more than 3 enemies). Pull the stat block from
+  the Monster Manual with candlekeep. The generated encounters already follow
+  [Scaling Encounters](#scaling-encounters); don't cut them a second time unless the PC is
+  alone.
+- Dungeon rooms are built for the party level at the time of the first `look`. Look a dungeon
+  up when the player commits to going there, not sessions earlier.
 
 ---
 

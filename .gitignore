@@ -14,3 +14,7 @@ node_modules/
 
 # Generated audio
 *.mp3
+
+# Python
+__pycache__/
+*.json.tmp
